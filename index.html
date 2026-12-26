@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trash Hop</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#06231a;color:#fff;font:16px system-ui}
+main{width:min(96vw,800px);text-align:center}canvas{width:100%;border-radius:20px;touch-action:none;cursor:pointer}</style>
+<main><h1>Trash Hop</h1><canvas id="c" width="800" height="360"></canvas><p>Space, ↑ or tap to jump. Grab carrots, skip the bins.</p></main>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d'),G=300;
+let y,vy,items,score,speed,over=true,started=false,t,last,next,best=0;
+try{best=+localStorage.getItem('trashhop')||0}catch(e){}
+function reset(){y=G;vy=0;items=[];score=0;speed=330;over=false;started=true;t=0;next=1}
+function jump(){if(over){reset();return}if(y>=G)vy=-720}
+addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='ArrowUp'){e.preventDefault();if(!e.repeat)jump()}});
+c.addEventListener('pointerdown',jump);
+function poly(color,p){x.fillStyle=color;x.beginPath();x.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)x.lineTo(p[i],p[i+1]);x.fill()}
+function bunny(px,py){
+  poly('#e9e4da',[px-28,py-10,px-18,py-42,px+14,py-44,px+26,py-12,px+8,py,px-18,py]);
+  poly('#fffaf0',[px+2,py-44,px+12,py-66,px+32,py-62,px+36,py-44,px+18,py-34]);
+  poly('#e9e4da',[px+8,py-62,px+2,py-98,px+16,py-66]);
+  poly('#f2b8b0',[px+18,py-64,px+22,py-100,px+30,py-62]);
+  poly('#06231a',[px+24,py-54,px+29,py-51,px+24,py-48]);
+  poly('#fff',[px-28,py-24,px-40,py-30,px-36,py-14])}
+function bin(px){poly('#7d8f99',[px-20,G-48,px+20,G-48,px+15,G,px-15,G]);
+  poly('#a9bbc4',[px-24,G-56,px+24,G-56,px+21,G-47,px-21,G-47]);
+  poly('#5f7079',[px,G-47,px+20,G-48,px+15,G,px,G])}
+function carrot(px,py){poly('#ff8c32',[px-12,py-10,px+12,py-10,px,py+22]);poly('#5fcf80',[px,py-10,px-12,py-26,px-2,py-22,px+4,py-30,px+6,py-12])}
+function frame(now){
+  const dt=Math.min((now-(last||now))/1000,.05);last=now;
+  if(!over){
+    t+=dt;speed+=8*dt;score+=10*dt;vy+=1900*dt;y=Math.min(G,y+vy*dt);
+    next-=dt;
+    if(next<=0){const carrotTime=Math.random()<.35;items.push({x:850,c:carrotTime});next=.9+Math.random()*.7}
+    for(const i of items){i.x-=speed*dt;
+      if(i.c){if(!i.got&&Math.abs(i.x-120)<40&&y<G-40){i.got=true;score+=50}}
+      else if(Math.abs(i.x-120)<38&&y>G-44){over=true;best=Math.max(best,Math.floor(score));try{localStorage.setItem('trashhop',best)}catch(e){}}}
+    items=items.filter(i=>i.x>-50&&!i.got);
+  }
+  x.fillStyle='#0d3b2b';x.fillRect(0,0,800,360);
+  const off=((t||0)*40)%260;
+  for(let i=-1;i<5;i++){const m=i*260-off;poly('#14513a',[m,G,m+130,130,m+260,G]);poly('#1a6247',[m+130,130,m+260,G,m+160,G])}
+  poly('#d9c7a3',[0,G,800,G,800,360,0,360]);
+  for(const i of items||[])i.c?carrot(i.x,G-105):bin(i.x);
+  bunny(120,started?y:G);
+  x.fillStyle='#fff';x.font='bold 22px system-ui';x.textAlign='left';
+  x.fillText('Score '+Math.floor(score||0)+'   Best '+best,20,36);
+  if(over){x.textAlign='center';x.font='bold 36px system-ui';x.fillText(started?'Binned! Tap to retry':'Tap to start',400,120)}
+  requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+</script></html>
