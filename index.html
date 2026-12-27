@@ -1,49 +1,106 @@
 <!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Trash Hop</title>
-<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#06231a;color:#fff;font:16px system-ui}
-main{width:min(96vw,800px);text-align:center}canvas{width:100%;border-radius:20px;touch-action:none;cursor:pointer}</style>
-<main><h1>Trash Hop</h1><canvas id="c" width="800" height="360"></canvas><p>Space, ↑ or tap to jump. Grab carrots, skip the bins.</p></main>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Trash Hop 2</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#050507;color:#fff;font:16px -apple-system,'Segoe UI',sans-serif}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+.glass{background:#ffffff14;border:1px solid #ffffff30;backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);box-shadow:inset 0 1px #ffffff40,0 20px 50px #0007}
+#hud{position:fixed;top:14px;left:50%;transform:translateX(-50%);padding:10px 20px;border-radius:99px;white-space:nowrap;font-weight:700}
+#panel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(88vw,360px);padding:28px;border-radius:32px;text-align:center}
+h1{margin:0 0 8px}button{font:inherit;font-weight:700;padding:14px 36px;border:0;border-radius:99px;cursor:pointer}
+#panel[hidden]{display:none}p{color:#ffffffb0}
+</style>
+<canvas id="c"></canvas><div id="hud" class="glass"></div>
+<div id="panel" class="glass"><h1 id="title">Trash Hop 2</h1><p id="info">← → дорожка · ↑ прыжок · ↓ подкат · P пауза<br>На телефоне: свайпы</p><button id="play">Играть</button></div>
 <script>
-const c=document.getElementById('c'),x=c.getContext('2d'),G=300;
-let y,vy,items,score,speed,over=true,started=false,t,last,next,best=0;
-try{best=+localStorage.getItem('trashhop')||0}catch(e){}
-function reset(){y=G;vy=0;items=[];score=0;speed=330;over=false;started=true;t=0;next=1}
-function jump(){if(over){reset();return}if(y>=G)vy=-720}
-addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='ArrowUp'){e.preventDefault();if(!e.repeat)jump()}});
-c.addEventListener('pointerdown',jump);
-function poly(color,p){x.fillStyle=color;x.beginPath();x.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)x.lineTo(p[i],p[i+1]);x.fill()}
-function bunny(px,py){
-  poly('#e9e4da',[px-28,py-10,px-18,py-42,px+14,py-44,px+26,py-12,px+8,py,px-18,py]);
-  poly('#fffaf0',[px+2,py-44,px+12,py-66,px+32,py-62,px+36,py-44,px+18,py-34]);
-  poly('#e9e4da',[px+8,py-62,px+2,py-98,px+16,py-66]);
-  poly('#f2b8b0',[px+18,py-64,px+22,py-100,px+30,py-62]);
-  poly('#06231a',[px+24,py-54,px+29,py-51,px+24,py-48]);
-  poly('#fff',[px-28,py-24,px-40,py-30,px-36,py-14])}
-function bin(px){poly('#7d8f99',[px-20,G-48,px+20,G-48,px+15,G,px-15,G]);
-  poly('#a9bbc4',[px-24,G-56,px+24,G-56,px+21,G-47,px-21,G-47]);
-  poly('#5f7079',[px,G-47,px+20,G-48,px+15,G,px,G])}
-function carrot(px,py){poly('#ff8c32',[px-12,py-10,px+12,py-10,px,py+22]);poly('#5fcf80',[px,py-10,px-12,py-26,px-2,py-22,px+4,py-30,px+6,py-12])}
-function frame(now){
-  const dt=Math.min((now-(last||now))/1000,.05);last=now;
-  if(!over){
-    t+=dt;speed+=8*dt;score+=10*dt;vy+=1900*dt;y=Math.min(G,y+vy*dt);
-    next-=dt;
-    if(next<=0){const carrotTime=Math.random()<.35;items.push({x:850,c:carrotTime});next=.9+Math.random()*.7}
-    for(const i of items){i.x-=speed*dt;
-      if(i.c){if(!i.got&&Math.abs(i.x-120)<40&&y<G-40){i.got=true;score+=50}}
-      else if(Math.abs(i.x-120)<38&&y>G-44){over=true;best=Math.max(best,Math.floor(score));try{localStorage.setItem('trashhop',best)}catch(e){}}}
-    items=items.filter(i=>i.x>-50&&!i.got);
-  }
-  x.fillStyle='#0d3b2b';x.fillRect(0,0,800,360);
-  const off=((t||0)*40)%260;
-  for(let i=-1;i<5;i++){const m=i*260-off;poly('#14513a',[m,G,m+130,130,m+260,G]);poly('#1a6247',[m+130,130,m+260,G,m+160,G])}
-  poly('#d9c7a3',[0,G,800,G,800,360,0,360]);
-  for(const i of items||[])i.c?carrot(i.x,G-105):bin(i.x);
-  bunny(120,started?y:G);
-  x.fillStyle='#fff';x.font='bold 22px system-ui';x.textAlign='left';
-  x.fillText('Score '+Math.floor(score||0)+'   Best '+best,20,36);
-  if(over){x.textAlign='center';x.font='bold 36px system-ui';x.fillText(started?'Binned! Tap to retry':'Tap to start',400,120)}
-  requestAnimationFrame(frame)}
+const $=id=>document.getElementById(id),c=$('c'),x=c.getContext('2d'),D=5;
+let W,H,S,state='menu',lane,px,py,vy,slide,speed,dist,carrots,objs,next,best=0,last=0,endAt=0;
+try{best=+localStorage.getItem('trashhop2')||0}catch(e){}
+function size(){const r=devicePixelRatio||1;W=innerWidth;H=innerHeight;c.width=W*r;c.height=H*r;x.setTransform(r,0,0,r,0,0);S=Math.min(W*.27,H*.2)}
+addEventListener('resize',size);size();
+function reset(){lane=0;px=0;py=0;vy=0;slide=0;speed=10;dist=0;carrots=0;objs=[];next=14}
+reset();
+const score=()=>Math.floor(dist)+carrots*25;
+function show(title,info,btn){$('title').textContent=title;$('info').textContent=info;$('play').textContent=btn;$('panel').hidden=false}
+function start(){if(state!=='pause')reset();state='run';$('panel').hidden=true;$('play').blur()}
+function pause(){if(state!=='run')return;state='pause';show('Пауза','Зайчик ждёт','Продолжить')}
+function over(){state='over';endAt=performance.now();const record=score()>best;if(record){best=score();try{localStorage.setItem('trashhop2',best)}catch(e){}}
+  show(record?'Новый рекорд!':'Ой, мусорка!',`Счёт: ${score()} · Морковок: ${carrots}`,'Ещё раз')}
+function act(a){
+  if(state!=='run')return;
+  if(a==='left'||a==='right'){const to=Math.max(-1,Math.min(1,lane+(a==='left'?-1:1)));
+    // the side of a passing truck blocks the move instead of ending the run
+    if(!objs.some(o=>o.t==='truck'&&o.l===to&&o.z<=.35&&o.z+4>=-.35))lane=to}
+  if(a==='up'&&py===0){vy=7;slide=0}
+  if(a==='down'){slide=.65;if(py>0)vy=-9}}
+$('play').onclick=start;
+addEventListener('keydown',e=>{
+  const k={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'up',KeyW:'up',Space:'up',ArrowDown:'down',KeyS:'down'}[e.code];
+  if(e.code==='KeyP'||e.code==='Escape'){state==='pause'?start():pause();return}
+  if(!k&&e.code!=='Enter')return;e.preventDefault();if(e.repeat)return;
+  if(state==='run')act(k);else if((e.code==='Space'||e.code==='Enter')&&performance.now()-endAt>500)start()});
+let touch=null;
+c.addEventListener('pointerdown',e=>touch=[e.clientX,e.clientY]);
+c.addEventListener('pointermove',e=>{if(!touch)return;const a=e.clientX-touch[0],b=e.clientY-touch[1];
+  if(Math.max(Math.abs(a),Math.abs(b))<28)return;act(Math.abs(a)>Math.abs(b)?(a>0?'right':'left'):(b>0?'down':'up'));touch=null});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+function spawn(z){
+  const free=(Math.random()*3|0)-1;
+  for(const l of [-1,0,1]){
+    if(l!==free&&Math.random()<.7)objs.push({l,z,t:['bin','bar','truck'][Math.random()*3|0]});
+    else if(l===free&&Math.random()<.7)for(let i=0;i<4;i++)objs.push({l,z:z+i*1.3,t:'carrot'})}}
+function update(dt){
+  speed=Math.min(24,speed+.22*dt);const step=speed*dt;dist+=step;next-=step;
+  if(next<=0){spawn(55);next+=Math.max(10,speed*.9)}
+  px+=(lane-px)*Math.min(1,dt*16);
+  vy-=20*dt;py=Math.max(0,py+vy*dt);if(py===0)vy=0;
+  slide=Math.max(0,slide-dt);
+  for(const o of objs){
+    o.z-=step;const d=o.t==='truck'?4:.5;
+    if(o.got||Math.abs(o.l-px)>.6||o.z>.35||o.z+d<-.35)continue;
+    if(o.t==='carrot'){if(py<.9){o.got=true;carrots++}}
+    else if(o.t==='truck'||(o.t==='bin'&&py<.62)||(o.t==='bar'&&!(slide>0&&py<.2))){over();return}}
+  objs=objs.filter(o=>o.z>-6&&!o.got)}
+function P(X,Y,z){const k=D/(Math.max(z,-D+1)+D);return[W/2+(X-px*.35)*S*k,H*.3+(H*.52-Y*S)*k]}
+function poly(color,pts){x.fillStyle=color;x.beginPath();pts.forEach((p,i)=>i?x.lineTo(...p):x.moveTo(...p));x.fill()}
+function box(X,Y,z,w,h,d,front,top,side){
+  const a=X-w/2,b=X+w/2,t=Y+h;
+  poly(top,[P(a,t,z),P(b,t,z),P(b,t,z+d),P(a,t,z+d)]);
+  const s=X>px*.35?a:b;poly(side,[P(s,Y,z),P(s,t,z),P(s,t,z+d),P(s,Y,z+d)]);
+  poly(front,[P(a,Y,z),P(b,Y,z),P(b,t,z),P(a,t,z)])}
+function obstacle(o){
+  if(o.t==='bin'){box(o.l,0,o.z,.62,.6,.5,'#7d8f99','#a9bbc4','#56666f');box(o.l,.6,o.z-.03,.72,.1,.56,'#9fb2bc','#c8d6dd','#6b7c86')}
+  if(o.t==='bar'){box(o.l-.4,0,o.z,.08,.8,.2,'#ddd','#fff','#999');box(o.l+.4,0,o.z,.08,.8,.2,'#ddd','#fff','#999');box(o.l,.75,o.z,.9,.55,.2,'#ff5f57','#ff8a84','#c2443e')}
+  if(o.t==='truck'){box(o.l,.2,o.z,.86,1.35,4,'#32b36b','#57d68d','#22804b');box(o.l,.95,o.z-.02,.6,.4,.02,'#bfe9ff','#bfe9ff','#bfe9ff');box(o.l-.28,0,o.z,.2,.22,.3,'#111','#333','#000');box(o.l+.28,0,o.z,.2,.22,.3,'#111','#333','#000')}
+  if(o.t==='carrot'){const y=.35+Math.sin(dist*2+o.z)*.05;
+    poly('#ff8c32',[P(o.l-.14,y+.2,o.z),P(o.l+.14,y+.2,o.z),P(o.l,y-.25,o.z)]);
+    poly('#5fe08a',[P(o.l,y+.2,o.z),P(o.l-.14,y+.42,o.z),P(o.l,y+.34,o.z),P(o.l+.12,y+.45,o.z)])}}
+function bunny(){
+  const low=slide>0,hop=py===0&&state==='run'?Math.abs(Math.sin(dist*1.6))*.06:0,y=py+hop;
+  const q=(color,...v)=>poly(color,v.map(([a,b])=>P(px+a,y+b*(low?.5:1),0)));
+  poly('#0006',[P(px-.3,.01,0),P(px,.01,.25),P(px+.3,.01,0),P(px,.01,-.2)]);
+  q('#e9e4da',[-.3,.08],[-.34,.45],[-.14,.66],[.16,.66],[.34,.45],[.3,.08],[0,0]);
+  q('#cfc8bb',[0,0],[.3,.08],[.34,.45],[.16,.66],[0,.4]);
+  q('#fffaf0',[-.22,.62],[-.24,.9],[0,1.02],[.24,.9],[.22,.62],[0,.54]);
+  q('#e9e4da',[-.18,.9],[-.26,1.5],[-.04,.98]);q('#f2b8b0',[.04,.98],[.22,1.52],[.19,.9]);
+  q('#fff',[-.11,.2],[0,.34],[.11,.2],[0,.08])}
+function draw(){
+  const g=x.createLinearGradient(0,0,0,H*.5);g.addColorStop(0,'#0a0a1c');g.addColorStop(1,'#59306b');
+  x.fillStyle=g;x.fillRect(0,0,W,H);
+  x.fillStyle='#ffd9a0';x.beginPath();x.arc(W*.75,H*.17,Math.min(W,H)*.07,0,7);x.fill();
+  x.fillStyle='#101c1a';x.fillRect(0,H*.3+H*.52*D/65,W,H);
+  poly('#24242e',[P(-1.6,0,-3),P(1.6,0,-3),P(1.6,0,60),P(-1.6,0,60)]);
+  const off=dist%3;
+  for(let z=60;z>-6;z-=3)for(const l of [-.5,.5])box(l,0,z-off,.05,.005,1.3,'#aaa','#ffffff80','#aaa');
+  const n=Math.floor(dist/6);
+  for(let i=10;i>=0;i--){const z=i*6-dist%6,id=n+i;
+    for(const s of [-1,1]){const h=1.4+((id*7+s+9)%5)*.55,hue=['#3b3560','#2f4a5c','#5a3a55','#34524a'][(id*3+(s>0))%4];
+      box(s*3.2,0,z,1.8,h,4.5,hue,'#7a6f9a','#1d1b30');
+      for(let w=.4;w<h-.3;w+=.55)box(s*3.2,w,z-.02,.9,.22,.01,(id+Math.round(w*4))%3?'#ffd98a':'#20203a','#0000','#0000')}}
+  let drawn=false;
+  for(const o of [...objs].sort((a,b)=>b.z-a.z)){if(!drawn&&o.z<0){bunny();drawn=true}obstacle(o)}
+  if(!drawn)bunny();
+  $('hud').textContent=`Счёт ${score()}  ·  🥕 ${carrots}  ·  Рекорд ${best}`}
+function frame(now){const dt=Math.min((now-(last||now))/1000,.04);last=now;if(state==='run')update(dt);draw();requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 </script></html>

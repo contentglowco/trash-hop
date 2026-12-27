@@ -1,9 +1,9 @@
-# 🐰 Trash Hop
+# 🐰 Trash Hop 2
 
-A tiny low-poly runner in plain HTML canvas. No libraries, one file.
+A low-poly 3D-style endless runner in one HTML file. No libraries.
 
 **[▶ Play in your browser](https://contentglowco.github.io/trash-hop/)**
 
-Jump with Space, ↑ or a tap. Carrots give +50, bins end the run.
+Arrows or WASD on a laptop, swipes on a phone. Jump over bins, slide under red barriers, dodge the trucks, collect carrots.
 
 Built with vibe coding (AI-assisted).
